@@ -1,0 +1,29 @@
+{
+  "name": "encore-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Encore - Entertainment and Lifestyle Journal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.js",
+    "migrate": "node src/database/migrate.js",
+    "db:reset": "node -e \"require('fs').unlinkSync('./data/encore.db')\" && npm run migrate"
+  },
+  "keywords": [
+    "encore",
+    "entertainment",
+    "lifestyle",
+    "journal",
+    "api"
+  ],
+  "author": "Ahamed Akmal",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}

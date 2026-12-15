@@ -1,11 +1,9 @@
 const dotenv = require('dotenv');
 const path = require('path');
 
-// Load environment variables from .env file
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-// Validate required environment variables
-const requiredVars = ['PORT', 'NODE_ENV', 'DATABASE_PATH'];
+const requiredVars = ['PORT', 'NODE_ENV', 'DATABASE_PATH', 'JWT_SECRET', 'JWT_EXPIRY'];
 const missingVars = requiredVars.filter(varName => !process.env[varName]);
 
 if (missingVars.length > 0) {
@@ -18,4 +16,6 @@ module.exports = {
   port: parseInt(process.env.PORT, 10),
   nodeEnv: process.env.NODE_ENV,
   databasePath: process.env.DATABASE_PATH,
+  jwtSecret: process.env.JWT_SECRET,
+  jwtExpiry: process.env.JWT_EXPIRY,
 };

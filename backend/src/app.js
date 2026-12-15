@@ -17,6 +17,7 @@ app.use((req, res, next) => {
 
 // API Routes
 app.use('/api/v1/health', require('./routes/health'));
+app.use('/api/v1/auth', require('./routes/auth'));
 
 // Reserved route groups for future modules (not implemented yet)
 // app.use('/api/v1/auth', require('./routes/auth'));

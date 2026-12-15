@@ -63,6 +63,8 @@ abstract class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceVariant.withValues(alpha: 0.5),
+        // Light mode hint text
+        hintStyle: TextStyle(color: AppColors.onSurfaceVariant.withValues(alpha: 0.7)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -150,6 +152,8 @@ abstract class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceVariant.withValues(alpha: 0.3),
+        // Dark mode hint text - clearly visible light gray
+        hintStyle: const TextStyle(color: Color(0xFFB0B0B0)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,

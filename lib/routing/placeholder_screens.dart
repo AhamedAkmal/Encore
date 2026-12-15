@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../features/authentication/domain/providers/auth_providers.dart';
 import 'routes.dart';
+
 
 class PlaceholderLoginScreen extends StatelessWidget {
   const PlaceholderLoginScreen({super.key});
@@ -13,7 +16,11 @@ class PlaceholderLoginScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Login Screen (Placeholder)'),
+            // Use theme text style which adapts to light/dark mode
+            Text(
+              'Login Screen (Placeholder)', 
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => context.go(AppRoutes.dashboard),
@@ -42,7 +49,10 @@ class PlaceholderRegisterScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Register Screen (Placeholder)'),
+            Text(
+              'Register Screen (Placeholder)', 
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => context.pop(),
@@ -55,22 +65,55 @@ class PlaceholderRegisterScreen extends StatelessWidget {
   }
 }
 
-class PlaceholderDashboardScreen extends StatelessWidget {
+class PlaceholderDashboardScreen extends ConsumerWidget {
   const PlaceholderDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await ref.read(authNotifierProvider.notifier).logout();
+              if (context.mounted) {
+                context.go(AppRoutes.login);
+              }
+            },
+          ),
+        ],
+      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Dashboard Screen (Placeholder)'),
+            Text(
+              'Dashboard Screen (Placeholder)', 
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
+            if (user != null)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      // Theme text adapts automatically
+                      Text('Welcome, ${user.displayName}', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      Text(user.email, style: Theme.of(context).textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 24),
             ElevatedButton(
-              onPressed: () => context.go(AppRoutes.login),
-              child: const Text('Logout (Back to Login)'),
+              onPressed: () => ref.read(authNotifierProvider.notifier).logout(),
+              child: const Text('Logout'),
             ),
           ],
         ),

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../features/authentication/domain/providers/auth_providers.dart';
 import 'routes.dart';
 
-
 class PlaceholderLoginScreen extends StatelessWidget {
   const PlaceholderLoginScreen({super.key});
 
@@ -111,6 +110,12 @@ class PlaceholderDashboardScreen extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => context.go(AppRoutes.categories),
+              icon: const Icon(Icons.category),
+              label: const Text('Manage Categories'),
+            ),
+            const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => ref.read(authNotifierProvider.notifier).logout(),
               child: const Text('Logout'),

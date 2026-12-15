@@ -1,3 +1,4 @@
+// lib/core/widgets/custom_text_field.dart
 import 'package:flutter/material.dart';
 
 class CustomTextField extends StatelessWidget {
@@ -28,6 +29,10 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Determine icon color based on theme brightness
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final Color iconColor = isDarkMode ? Colors.grey.shade300 : Colors.grey.shade600;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -42,8 +47,11 @@ class CustomTextField extends StatelessWidget {
           onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hintText,
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-            suffixIcon: suffixIcon,
+            // Explicitly apply the calculated icon color
+            prefixIcon: prefixIcon != null
+                ? Icon(prefixIcon, color: iconColor)
+                : null,
+            suffixIcon: suffixIcon, 
           ),
         ),
       ],

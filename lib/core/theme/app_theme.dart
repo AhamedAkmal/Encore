@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
-
 abstract class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
@@ -63,7 +62,6 @@ abstract class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceVariant.withValues(alpha: 0.5),
-        // Light mode hint text
         hintStyle: TextStyle(color: AppColors.onSurfaceVariant.withValues(alpha: 0.7)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -84,6 +82,7 @@ abstract class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       cardTheme: CardThemeData(
+        color: Colors.white, 
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
@@ -152,7 +151,6 @@ abstract class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceVariant.withValues(alpha: 0.3),
-        // Dark mode hint text - clearly visible light gray
         hintStyle: const TextStyle(color: Color(0xFFB0B0B0)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -173,6 +171,7 @@ abstract class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       cardTheme: CardThemeData(
+        color: const Color(0xFF2A2A2A), 
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),

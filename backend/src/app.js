@@ -18,15 +18,7 @@ app.use((req, res, next) => {
 // API Routes
 app.use('/api/v1/health', require('./routes/health'));
 app.use('/api/v1/auth', require('./routes/auth'));
-
-// Reserved route groups for future modules (not implemented yet)
-// app.use('/api/v1/auth', require('./routes/auth'));
-// app.use('/api/v1/categories', require('./routes/categories'));
-// app.use('/api/v1/experiences', require('./routes/experiences'));
-// app.use('/api/v1/sessions', require('./routes/sessions'));
-// app.use('/api/v1/reviews', require('./routes/reviews'));
-// app.use('/api/v1/sync', require('./routes/sync'));
-
+app.use('/api/v1/categories', require('./routes/categories'));
 
 // 404 Handler
 app.use((req, res) => {

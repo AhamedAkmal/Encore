@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import '../features/authentication/domain/providers/auth_providers.dart';
 import '../features/authentication/presentation/screens/login_screen.dart';
 import '../features/authentication/presentation/screens/register_screen.dart';
+import '../features/categories/presentation/screens/category_list_screen.dart';
+import '../features/categories/presentation/screens/add_edit_category_screen.dart';
 import 'placeholder_screens.dart';
 import 'routes.dart';
 
@@ -44,6 +46,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.dashboard,
         name: 'dashboard',
         builder: (context, state) => const PlaceholderDashboardScreen(),
+      ),
+            GoRoute(
+        path: AppRoutes.categories,
+        name: 'categories',
+        builder: (context, state) => const CategoryListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addCategory,
+        name: 'addCategory',
+        builder: (context, state) => const AddEditCategoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editCategory,
+        name: 'editCategory',
+        builder: (context, state) {
+          final id = state.uri.queryParameters['id'];
+          return AddEditCategoryScreen(categoryId: id);
+        },
       ),
     ],
   );

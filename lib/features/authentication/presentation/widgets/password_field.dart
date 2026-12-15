@@ -1,3 +1,4 @@
+// lib/features/authentication/presentation/widgets/password_field.dart
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 
@@ -24,6 +25,10 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) {
+    // Determine icon color based on theme brightness
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final Color iconColor = isDarkMode ? Colors.grey.shade300 : Colors.grey.shade600;
+
     return CustomTextField(
       label: widget.label,
       hintText: widget.hintText,
@@ -31,7 +36,11 @@ class _PasswordFieldState extends State<PasswordField> {
       validator: widget.validator,
       obscureText: _obscureText,
       suffixIcon: IconButton(
-        icon: Icon(_obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+        // Explicitly apply the calculated icon color
+        icon: Icon(
+          _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          color: iconColor,
+        ),
         onPressed: () => setState(() => _obscureText = !_obscureText),
       ),
     );

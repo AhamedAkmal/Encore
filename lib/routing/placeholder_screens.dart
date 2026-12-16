@@ -111,6 +111,12 @@ class PlaceholderDashboardScreen extends ConsumerWidget {
               ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
+              onPressed: () => context.go(AppRoutes.sessions),
+              icon: const Icon(Icons.timeline_outlined),
+              label: const Text('Session Timeline'),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
               onPressed: () => context.go(AppRoutes.experiences),
               icon: const Icon(Icons.movie_outlined),
               label: const Text('My Experiences'),

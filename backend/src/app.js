@@ -20,6 +20,7 @@ app.use('/api/v1/health', require('./routes/health'));
 app.use('/api/v1/auth', require('./routes/auth'));
 app.use('/api/v1/categories', require('./routes/categories'));
 app.use('/api/v1/experiences', require('./routes/experiences'));
+app.use('/api/v1/sessions', require('./routes/sessions'));
 
 // 404 Handler
 app.use((req, res) => {

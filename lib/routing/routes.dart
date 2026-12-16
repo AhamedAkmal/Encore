@@ -15,4 +15,9 @@ abstract class AppRoutes {
   static const String addExperience = '/experiences/add';
   static const String editExperience = '/experiences/edit';
   static const String experienceDetails = '/experiences/details';
+
+    // Session routes
+  static const String sessions = '/sessions';
+  static const String addSession = '/sessions/add';
+  static const String editSession = '/sessions/edit';
 }

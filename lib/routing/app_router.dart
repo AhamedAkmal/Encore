@@ -8,6 +8,8 @@ import '../features/categories/presentation/screens/add_edit_category_screen.dar
 import '../features/experiences/presentation/screens/experience_list_screen.dart';
 import '../features/experiences/presentation/screens/add_edit_experience_screen.dart';
 import '../features/experiences/presentation/screens/experience_details_screen.dart';
+import '../features/sessions/presentation/screens/session_timeline_screen.dart';
+import '../features/sessions/presentation/screens/add_edit_session_screen.dart';
 import 'placeholder_screens.dart';
 import 'routes.dart';
 
@@ -89,6 +91,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'experienceDetails',
         builder: (context, state) =>
             ExperienceDetailsScreen(experienceId: state.uri.queryParameters['id'] ?? ''),
+      ),
+
+            GoRoute(
+        path: AppRoutes.sessions,
+        name: 'sessions',
+        builder: (context, state) => const SessionTimelineScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addSession,
+        name: 'addSession',
+        builder: (context, state) => AddEditSessionScreen(
+          experienceId: state.uri.queryParameters['experienceId'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.editSession,
+        name: 'editSession',
+        builder: (context, state) => AddEditSessionScreen(
+          sessionId: state.uri.queryParameters['id'],
+        ),
       ),
     ],
   );

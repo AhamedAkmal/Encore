@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
+
 abstract class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
@@ -81,8 +82,12 @@ abstract class AppTheme {
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
+      chipTheme: ChipThemeData(
+        labelStyle: const TextStyle(color: Colors.black87),
+        secondaryLabelStyle: const TextStyle(color: Colors.black87),
+      ),
       cardTheme: CardThemeData(
-        color: Colors.white, 
+        color: Colors.white,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
@@ -170,8 +175,17 @@ abstract class AppTheme {
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
+      chipTheme: ChipThemeData(
+        labelStyle: TextStyle(color: Colors.grey.shade200),
+        secondaryLabelStyle: TextStyle(color: Colors.grey.shade200),
+        checkmarkColor: Colors.grey.shade200,
+        selectedColor: const Color(0xFF4A3C6E),
+      ),
+      datePickerTheme: const DatePickerThemeData(
+        headerForegroundColor: Color(0xFFE0E0E0),
+      ),
       cardTheme: CardThemeData(
-        color: const Color(0xFF2A2A2A), 
+        color: const Color(0xFF2A2A2A),
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),

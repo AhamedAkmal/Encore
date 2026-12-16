@@ -5,7 +5,7 @@ import '../models/user_model.dart';
 class AuthApiService {
   final Dio _dio;
 
-  static const String _baseUrl = 'http://10.148.248.217:3000/api/v1';
+  static const String _baseUrl = 'http://10.219.11.217:3000/api/v1';
 
   AuthApiService(this._dio);
 

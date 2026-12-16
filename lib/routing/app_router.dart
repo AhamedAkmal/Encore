@@ -5,6 +5,9 @@ import '../features/authentication/presentation/screens/login_screen.dart';
 import '../features/authentication/presentation/screens/register_screen.dart';
 import '../features/categories/presentation/screens/category_list_screen.dart';
 import '../features/categories/presentation/screens/add_edit_category_screen.dart';
+import '../features/experiences/presentation/screens/experience_list_screen.dart';
+import '../features/experiences/presentation/screens/add_edit_experience_screen.dart';
+import '../features/experiences/presentation/screens/experience_details_screen.dart';
 import 'placeholder_screens.dart';
 import 'routes.dart';
 
@@ -64,6 +67,28 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.uri.queryParameters['id'];
           return AddEditCategoryScreen(categoryId: id);
         },
+      ),
+            GoRoute(
+        path: AppRoutes.experiences,
+        name: 'experiences',
+        builder: (context, state) => const ExperienceListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addExperience,
+        name: 'addExperience',
+        builder: (context, state) => const AddEditExperienceScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editExperience,
+        name: 'editExperience',
+        builder: (context, state) =>
+            AddEditExperienceScreen(experienceId: state.uri.queryParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.experienceDetails,
+        name: 'experienceDetails',
+        builder: (context, state) =>
+            ExperienceDetailsScreen(experienceId: state.uri.queryParameters['id'] ?? ''),
       ),
     ],
   );

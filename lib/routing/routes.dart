@@ -20,4 +20,7 @@ abstract class AppRoutes {
   static const String sessions = '/sessions';
   static const String addSession = '/sessions/add';
   static const String editSession = '/sessions/edit';
+
+    // Review routes
+  static const String addEditReview = '/experiences/review';
 }

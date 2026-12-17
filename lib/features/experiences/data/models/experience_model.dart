@@ -1,9 +1,13 @@
+// lib/features/experiences/data/models/experience_model.dart
+
+/// Strongly typed representation of experience status.
 enum ExperienceStatus {
   planned,
   inProgress,
   completed,
   dropped;
 
+  /// The exact string value expected by the backend.
   String get value {
     switch (this) {
       case ExperienceStatus.planned: return 'planned';
@@ -13,6 +17,7 @@ enum ExperienceStatus {
     }
   }
 
+  /// Human-readable display name.
   String get displayName {
     switch (this) {
       case ExperienceStatus.planned: return 'Planned';
@@ -22,6 +27,7 @@ enum ExperienceStatus {
     }
   }
 
+  /// Parse backend string into enum safely.
   static ExperienceStatus fromString(String value) {
     return ExperienceStatus.values.firstWhere(
       (e) => e.value == value,
@@ -30,6 +36,7 @@ enum ExperienceStatus {
   }
 }
 
+/// Represents a user's entertainment/lifestyle experience.
 class ExperienceModel {
   final String id;
   final String userId;
@@ -41,9 +48,14 @@ class ExperienceModel {
   final bool isFavourite;
   final String createdAt;
   final String updatedAt;
+
+  // Joined category information from backend
   final String? categoryName;
   final String? categoryIcon;
   final String? categoryColor;
+
+  // Joined review rating from backend (Module 07)
+  final int? userRating;
 
   const ExperienceModel({
     required this.id,
@@ -59,6 +71,7 @@ class ExperienceModel {
     this.categoryName,
     this.categoryIcon,
     this.categoryColor,
+    this.userRating,
   });
 
   factory ExperienceModel.fromJson(Map<String, dynamic> json) {
@@ -76,6 +89,7 @@ class ExperienceModel {
       categoryName: json['category_name'] as String?,
       categoryIcon: json['category_icon'] as String?,
       categoryColor: json['category_color'] as String?,
+      userRating: json['user_rating'] as int?,
     );
   }
 
@@ -104,6 +118,7 @@ class ExperienceModel {
     String? categoryName,
     String? categoryIcon,
     String? categoryColor,
+    int? userRating,
   }) {
     return ExperienceModel(
       id: id ?? this.id,
@@ -119,6 +134,7 @@ class ExperienceModel {
       categoryName: categoryName ?? this.categoryName,
       categoryIcon: categoryIcon ?? this.categoryIcon,
       categoryColor: categoryColor ?? this.categoryColor,
+      userRating: userRating ?? this.userRating,
     );
   }
 }

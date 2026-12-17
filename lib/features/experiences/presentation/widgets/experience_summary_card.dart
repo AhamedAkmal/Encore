@@ -16,6 +16,7 @@ class ExperienceSummaryCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = isDark ? Colors.white : Colors.black87;
     final subtitleColor = isDark ? Colors.grey.shade300 : Colors.grey.shade600;
+    final ratingColor = isDark ? Colors.amber.shade300 : Colors.amber.shade700;
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -55,6 +56,30 @@ class ExperienceSummaryCard extends StatelessWidget {
                     CategoryBadge(
                       categoryName: experience.categoryName!,
                       colorCode: experience.categoryColor,
+                    ),
+                  // Module 07: user's own rating pill (only when a review exists)
+                  if (experience.userRating != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.star, size: 14, color: ratingColor),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${experience.userRating}/5',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ratingColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   if (experience.plannedDate != null)
                     Row(

@@ -41,9 +41,11 @@ function findAllByUserId(userId, filters = {}, sortBy = 'created_at', sortOrder 
   const orderBy = buildOrderByClause(sortBy, sortOrder);
 
   const stmt = db.prepare(`
-    SELECT e.*, c.name as category_name, c.icon_name as category_icon, c.color_code as category_color
+    SELECT e.*, c.name as category_name, c.icon_name as category_icon, c.color_code as category_color,
+           r.rating as user_rating
     FROM experiences e
     LEFT JOIN categories c ON e.category_id = c.id AND c.deleted_at IS NULL
+    LEFT JOIN reviews r ON r.experience_id = e.id AND r.user_id = e.user_id AND r.deleted_at IS NULL
     ${where}
     ${orderBy}
   `);
@@ -53,9 +55,11 @@ function findAllByUserId(userId, filters = {}, sortBy = 'created_at', sortOrder 
 
 function findByIdAndUserId(id, userId) {
   const stmt = db.prepare(`
-    SELECT e.*, c.name as category_name, c.icon_name as category_icon, c.color_code as category_color
+    SELECT e.*, c.name as category_name, c.icon_name as category_icon, c.color_code as category_color,
+           r.rating as user_rating
     FROM experiences e
     LEFT JOIN categories c ON e.category_id = c.id AND c.deleted_at IS NULL
+    LEFT JOIN reviews r ON r.experience_id = e.id AND r.user_id = e.user_id AND r.deleted_at IS NULL
     WHERE e.id = ? AND e.user_id = ? AND e.deleted_at IS NULL
   `);
   return stmt.get(id, userId);

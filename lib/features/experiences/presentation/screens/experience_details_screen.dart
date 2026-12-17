@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../routing/routes.dart';
 import '../../../sessions/domain/providers/session_providers.dart';
 import '../../../sessions/presentation/widgets/session_card.dart';
+import '../../../reviews/domain/providers/review_providers.dart';
+import '../../../reviews/presentation/widgets/review_card.dart';
 import '../../data/models/experience_model.dart';
 import '../../domain/providers/experience_providers.dart';
 import '../widgets/category_badge.dart';
@@ -123,15 +125,9 @@ class ExperienceDetailsScreen extends ConsumerWidget {
           _SessionsSection(experienceId: experience.id),
           const SizedBox(height: 16),
 
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.star_outline),
-              title: const Text('Reviews & Ratings'),
-              subtitle: const Text('Available in Module 07'),
-              enabled: false,
-              textColor: subtitleColor,
-              iconColor: subtitleColor,
-            ),
+          _ReviewsSection(
+            experienceId: experience.id,
+            experienceTitle: experience.title,
           ),
         ],
       ),
@@ -233,6 +229,124 @@ class _SessionsSectionState extends ConsumerState<_SessionsSection> {
               onEdit: () => context.push('${AppRoutes.editSession}?id=${session.id}'),
               onDelete: () => _confirmDeleteSession(session.id),
             ),
+      ],
+    );
+  }
+}
+
+class _ReviewsSection extends ConsumerStatefulWidget {
+  final String experienceId;
+  final String experienceTitle;
+  const _ReviewsSection({required this.experienceId, required this.experienceTitle});
+
+  @override
+  ConsumerState<_ReviewsSection> createState() => _ReviewsSectionState();
+}
+
+class _ReviewsSectionState extends ConsumerState<_ReviewsSection> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(reviewNotifierProvider.notifier).loadReview(widget.experienceId);
+    });
+  }
+
+  void _openForm() {
+    context.push(
+      '${AppRoutes.addEditReview}?experienceId=${widget.experienceId}'
+      '&title=${Uri.encodeComponent(widget.experienceTitle)}',
+    );
+  }
+
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Review'),
+        content: const Text('Are you sure you want to delete your review? This action cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final success = await ref.read(reviewNotifierProvider.notifier).deleteReview(widget.experienceId);
+      if (!mounted) return;
+      if (success) {
+        ref.read(experienceNotifierProvider.notifier).fetchExperiences();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to delete review')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(reviewNotifierProvider);
+    final isThisExperience = state.experienceId == widget.experienceId;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final subtitleColor = isDark ? Colors.grey.shade300 : Colors.grey.shade600;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Review', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (!isThisExperience || state.isLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (state.errorMessage != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Text(state.errorMessage!, style: TextStyle(color: subtitleColor)),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(reviewNotifierProvider.notifier).loadReview(widget.experienceId),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (state.review == null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(Icons.star_outline, size: 36, color: subtitleColor),
+                  const SizedBox(height: 8),
+                  Text('No review yet', style: TextStyle(color: subtitleColor)),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: _openForm,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add Review'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ReviewCard(
+            review: state.review!,
+            onEdit: _openForm,
+            onDelete: _confirmDelete,
+          ),
       ],
     );
   }

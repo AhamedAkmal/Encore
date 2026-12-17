@@ -93,10 +93,6 @@ class _ExperienceListScreenState extends ConsumerState<ExperienceListScreen> {
         title: const Text('My Experiences'),
         actions: [
           _buildSortMenu(state.filters),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => _notifier.fetchExperiences(),
-          ),
         ],
       ),
       body: Column(

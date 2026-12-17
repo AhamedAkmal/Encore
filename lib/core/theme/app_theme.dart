@@ -1,7 +1,10 @@
+// lib/core/theme/app_theme.dart
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 
+/// Centralized theme configuration for Encore.
+/// Provides both light and dark ThemeData instances.
 abstract class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
@@ -85,6 +88,26 @@ abstract class AppTheme {
       chipTheme: ChipThemeData(
         labelStyle: const TextStyle(color: Colors.black87),
         secondaryLabelStyle: const TextStyle(color: Colors.black87),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : Colors.grey.shade600,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : Colors.grey.shade600,
+          ),
+        ),
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
@@ -180,6 +203,26 @@ abstract class AppTheme {
         secondaryLabelStyle: TextStyle(color: Colors.grey.shade200),
         checkmarkColor: Colors.grey.shade200,
         selectedColor: const Color(0xFF4A3C6E),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFF1E1E1E),
+        indicatorColor: const Color(0xFF4A3C6E),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: states.contains(WidgetState.selected)
+                ? Colors.white
+                : Colors.grey.shade400,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? Colors.white
+                : Colors.grey.shade400,
+          ),
+        ),
       ),
       datePickerTheme: const DatePickerThemeData(
         headerForegroundColor: Color(0xFFE0E0E0),

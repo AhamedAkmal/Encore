@@ -74,10 +74,6 @@ class _CategoryListScreenState extends ConsumerState<CategoryListScreen> {
       appBar: AppBar(
         title: const Text('Categories'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _refreshCategories,
-          ),
         ],
       ),
       body: _buildBody(context, state),

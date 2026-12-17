@@ -11,7 +11,8 @@ import '../features/experiences/presentation/screens/experience_details_screen.d
 import '../features/sessions/presentation/screens/session_timeline_screen.dart';
 import '../features/sessions/presentation/screens/add_edit_session_screen.dart';
 import '../features/reviews/presentation/screens/add_edit_review_screen.dart';
-import 'placeholder_screens.dart';
+import '../features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'app_shell.dart';
 import 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -48,16 +49,44 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'register',
         builder: (context, state) => const RegisterScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.dashboard,
-        name: 'dashboard',
-        builder: (context, state) => const PlaceholderDashboardScreen(),
-      ),
+
+      // --- Bottom navigation shell: 4 persistent tabs ---
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(routes: [
             GoRoute(
-        path: AppRoutes.categories,
-        name: 'categories',
-        builder: (context, state) => const CategoryListScreen(),
+              path: AppRoutes.dashboard,
+              name: 'dashboard',
+              builder: (context, state) => const DashboardScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.experiences,
+              name: 'experiences',
+              builder: (context, state) => const ExperienceListScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.sessions,
+              name: 'sessions',
+              builder: (context, state) => const SessionTimelineScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.categories,
+              name: 'categories',
+              builder: (context, state) => const CategoryListScreen(),
+            ),
+          ]),
+        ],
       ),
+
+      // --- Full-screen pushed routes (no bottom bar) ---
       GoRoute(
         path: AppRoutes.addCategory,
         name: 'addCategory',
@@ -66,15 +95,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.editCategory,
         name: 'editCategory',
-        builder: (context, state) {
-          final id = state.uri.queryParameters['id'];
-          return AddEditCategoryScreen(categoryId: id);
-        },
-      ),
-            GoRoute(
-        path: AppRoutes.experiences,
-        name: 'experiences',
-        builder: (context, state) => const ExperienceListScreen(),
+        builder: (context, state) =>
+            AddEditCategoryScreen(categoryId: state.uri.queryParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.addExperience,
@@ -93,33 +115,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             ExperienceDetailsScreen(experienceId: state.uri.queryParameters['id'] ?? ''),
       ),
-
-            GoRoute(
-        path: AppRoutes.sessions,
-        name: 'sessions',
-        builder: (context, state) => const SessionTimelineScreen(),
-      ),
       GoRoute(
         path: AppRoutes.addSession,
         name: 'addSession',
-        builder: (context, state) => AddEditSessionScreen(
-          experienceId: state.uri.queryParameters['experienceId'],
-        ),
+        builder: (context, state) =>
+            AddEditSessionScreen(experienceId: state.uri.queryParameters['experienceId']),
       ),
       GoRoute(
         path: AppRoutes.editSession,
         name: 'editSession',
-        builder: (context, state) => AddEditSessionScreen(
-          sessionId: state.uri.queryParameters['id'],
-        ),
+        builder: (context, state) =>
+            AddEditSessionScreen(sessionId: state.uri.queryParameters['id']),
       ),
-
       GoRoute(
         path: AppRoutes.addEditReview,
         name: 'addEditReview',
         builder: (context, state) => AddEditReviewScreen(
           experienceId: state.uri.queryParameters['experienceId'] ?? '',
-          experienceTitle: Uri.decodeComponent(state.uri.queryParameters['title'] ?? 'Experience'),
+          experienceTitle:
+              Uri.decodeComponent(state.uri.queryParameters['title'] ?? 'Experience'),
         ),
       ),
     ],

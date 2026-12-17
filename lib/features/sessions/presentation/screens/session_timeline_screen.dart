@@ -70,10 +70,6 @@ class _SessionTimelineScreenState extends ConsumerState<SessionTimelineScreen> {
       appBar: AppBar(
         title: const Text('Session Timeline'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.read(sessionNotifierProvider.notifier).fetchSessions(),
-          ),
         ],
       ),
       body: _buildBody(context, state),

@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 class LocalDatabase {
   static Database? _database;
   static const String _dbName = 'encore_local.db';
-  static const int _schemaVersion = 2;
+  static const int _schemaVersion = 3;
 
   static Future<Database> get database async {
     if (_database != null) return _database!;
@@ -113,6 +113,7 @@ class LocalDatabase {
     ''');
     await db.execute('CREATE UNIQUE INDEX idx_reviews_user_experience ON reviews(user_id, experience_id) WHERE deleted_at IS NULL');
 
+    // Sync queue with next_attempt_at for backoff scheduling
     await db.execute('''
       CREATE TABLE sync_queue (
         id TEXT PRIMARY KEY,
@@ -123,6 +124,7 @@ class LocalDatabase {
         status TEXT NOT NULL DEFAULT 'pending',
         attempts INTEGER NOT NULL DEFAULT 0,
         last_error TEXT,
+        next_attempt_at TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )
@@ -137,11 +139,38 @@ class LocalDatabase {
         updated_at TEXT NOT NULL
       )
     ''');
+
+    // Conflict log (Module 10): records server-wins resolutions
+    await db.execute('''
+      CREATE TABLE conflict_log (
+        id TEXT PRIMARY KEY,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        local_payload TEXT,
+        server_payload TEXT,
+        resolution TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute('ALTER TABLE categories ADD COLUMN description TEXT');
+    }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE sync_queue ADD COLUMN next_attempt_at TEXT');
+      await db.execute('''
+        CREATE TABLE conflict_log (
+          id TEXT PRIMARY KEY,
+          entity_type TEXT NOT NULL,
+          entity_id TEXT NOT NULL,
+          local_payload TEXT,
+          server_payload TEXT,
+          resolution TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )
+      ''');
     }
   }
 }

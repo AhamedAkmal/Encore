@@ -96,7 +96,46 @@ function softDelete(id, userId) {
   return result.changes > 0;
 }
 
+function createWithId(userId, id, sessionData) {
+  const now = new Date().toISOString();
+  const existing = db.prepare(
+    'SELECT * FROM session_logs WHERE id = ? AND user_id = ?'
+  ).get(id, userId);
+  if (existing) {
+    return findByIdAndUserId(id, userId);
+  }
+
+  const stmt = db.prepare(`
+    INSERT INTO session_logs (id, experience_id, user_id, session_date, duration_minutes, mood_rating, notes, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run(
+    id,
+    sessionData.experience_id,
+    userId,
+    sessionData.session_date,
+    sessionData.duration_minutes || null,
+    sessionData.mood_rating || null,
+    sessionData.notes?.trim() || null,
+    now,
+    now
+  );
+  return findByIdAndUserId(id, userId);
+}
+
+function findForSync(userId, since) {
+  const stmt = db.prepare(`
+    SELECT id, experience_id, user_id, session_date, duration_minutes, mood_rating, notes, created_at, updated_at, deleted_at
+    FROM session_logs
+    WHERE user_id = ? AND updated_at > ?
+    ORDER BY updated_at ASC
+  `);
+  return stmt.all(userId, since);
+}
+
 module.exports = {
+  createWithId,
+  findForSync,
   findAllByUserId,
   findAllByExperienceId,
   findByIdAndUserId,

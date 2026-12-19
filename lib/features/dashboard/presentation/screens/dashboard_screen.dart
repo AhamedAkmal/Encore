@@ -1,6 +1,10 @@
+// lib/features/dashboard/presentation/screens/dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/database/local_database.dart';
+import '../../../../core/sync/sync_providers.dart';
+import '../../../../core/sync/sync_status_provider.dart';
 import '../../../../core/widgets/error_message_widget.dart';
 import '../../../../core/widgets/loading_indicator.dart';
 import '../../../../routing/routes.dart';
@@ -132,16 +136,134 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ],
               ),
-              if (state.summary!.pendingSyncCount != null) ...[
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.sync_outlined),
-                    title: const Text('Pending synchronisation'),
-                    subtitle: Text('${state.summary!.pendingSyncCount} operations waiting'),
+              // --- Synchronisation card with manual controls ---
+              const SizedBox(height: 12),
+              Builder(builder: (context) {
+                final syncStatus = ref.watch(syncStatusProvider);
+                final isSyncing = syncStatus.phase == SyncPhase.syncing;
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              syncStatus.phase == SyncPhase.failed
+                                  ? Icons.sync_problem
+                                  : syncStatus.phase == SyncPhase.conflict
+                                      ? Icons.merge_type
+                                      : Icons.sync_outlined,
+                              color: syncStatus.phase == SyncPhase.failed
+                                  ? Colors.red
+                                  : syncStatus.phase == SyncPhase.conflict
+                                      ? Colors.purple
+                                      : null,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                syncStatus.phase == SyncPhase.failed
+                                    ? 'Synchronisation failed'
+                                    : syncStatus.phase == SyncPhase.conflict
+                                        ? 'Conflict resolved (server won)'
+                                        : 'Synchronisation',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                            if (isSyncing)
+                              const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${syncStatus.pendingCount} pending · ${syncStatus.failedCount} failed · ${syncStatus.conflictCount} conflicts',
+                          style: TextStyle(fontSize: 12, color: subtitleColor),
+                        ),
+                        if (syncStatus.lastSyncAt != null)
+                          Text(
+                            'Last synced: ${_formatDate(syncStatus.lastSyncAt!.toIso8601String())}',
+                            style: TextStyle(fontSize: 12, color: subtitleColor),
+                          ),
+                        if (syncStatus.lastError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              syncStatus.lastError!,
+                              style: TextStyle(fontSize: 12, color: Colors.red.shade300),
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: isSyncing
+                                    ? null
+                                    : () {
+                                        ref.invalidate(pendingSyncCountProvider);
+                                        ref.read(syncManagerProvider).runSync().then((outcome) {
+                                          if (!mounted) return;
+                                          ref.invalidate(pendingSyncCountProvider);
+                                          ref.read(syncStatusProvider.notifier).setCompleted(
+                                                pendingCount: outcome.pendingCount,
+                                                failedCount: outcome.failedCount,
+                                                conflictCount: outcome.conflictCount,
+                                                lastError: outcome.lastError,
+                                              );
+                                          ref.read(dashboardNotifierProvider.notifier).loadSummary();
+                                        }).catchError((_) {});
+                                      },
+                                icon: const Icon(Icons.sync),
+                                label: const Text('Sync now'),
+                              ),
+                            ),
+                            if (syncStatus.failedCount > 0) ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: isSyncing
+                                      ? null
+                                      : () async {
+                                          final db = await LocalDatabase.database;
+                                          await db.update(
+                                            'sync_queue',
+                                            {'status': 'pending', 'next_attempt_at': null},
+                                            where: "status = 'failed'",
+                                          );
+                                          ref.invalidate(pendingSyncCountProvider);
+                                          ref.read(syncStatusProvider.notifier).setPending(
+                                                await ref.read(syncQueueRepositoryProvider).pendingCount(),
+                                              );
+                                          if (!mounted) return;
+                                          ref.read(syncManagerProvider).runSync().then((outcome) {
+                                            if (!mounted) return;
+                                            ref.invalidate(pendingSyncCountProvider);
+                                            ref.read(syncStatusProvider.notifier).setCompleted(
+                                                  pendingCount: outcome.pendingCount,
+                                                  failedCount: outcome.failedCount,
+                                                  conflictCount: outcome.conflictCount,
+                                                  lastError: outcome.lastError,
+                                                );
+                                            ref.read(dashboardNotifierProvider.notifier).loadSummary();
+                                          }).catchError((_) {});
+                                        },
+                                  icon: const Icon(Icons.replay),
+                                  label: const Text('Retry failed'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                );
+              }),
             ],
             const SizedBox(height: 24),
             Row(

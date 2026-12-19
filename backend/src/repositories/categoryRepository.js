@@ -106,7 +106,53 @@ function softDelete(id, userId) {
   return result.changes > 0;
 }
 
+function createWithId(userId, id, categoryData) {
+  const now = new Date().toISOString();
+  const existing = db.prepare(
+    'SELECT * FROM categories WHERE id = ? AND user_id = ?'
+  ).get(id, userId);
+  if (existing) {
+    return findByIdAndUserId(id, userId);
+  }
+
+  const stmt = db.prepare(`
+    INSERT INTO categories (id, user_id, name, description, icon_name, color_code, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run(
+    id,
+    userId,
+    categoryData.name.trim(),
+    categoryData.description?.trim() || null,
+    categoryData.iconName?.trim() || null,
+    categoryData.colorCode?.trim() || null,
+    now,
+    now
+  );
+  return findByIdAndUserId(id, userId);
+}
+
+function findForSync(userId, since) {
+  const stmt = db.prepare(`
+    SELECT id, user_id, name, description, icon_name, color_code, created_at, updated_at, deleted_at
+    FROM categories
+    WHERE user_id = ? AND updated_at > ?
+    ORDER BY updated_at ASC
+  `);
+  return stmt.all(userId, since);
+}
+
+function findAllByUser(userId) {
+  const stmt = db.prepare(
+    'SELECT id, experience_id, user_id, rating, comment, created_at, updated_at FROM reviews WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC'
+  );
+  return stmt.all(userId);
+}
+
+
 module.exports = {
+  createWithId,
+  findForSync,
   findAllByUserId,
   findByIdAndUserId,
   nameExistsForUser,

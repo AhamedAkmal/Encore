@@ -22,6 +22,8 @@ app.use('/api/v1/categories', require('./routes/categories'));
 app.use('/api/v1/experiences', require('./routes/experiences'));
 app.use('/api/v1/sessions', require('./routes/sessions'));
 app.use('/api/v1/dashboard', require('./routes/dashboard'));
+app.use('/api/v1/reviews', require('./routes/reviews'));
+app.use('/api/v1/sync', require('./routes/sync'));
 
 // 404 Handler
 app.use((req, res) => {
@@ -33,6 +35,8 @@ app.use((req, res) => {
     },
   });
 });
+
+
 
 // Centralized Error Handler
 app.use((err, req, res, next) => {

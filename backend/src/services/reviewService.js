@@ -55,4 +55,7 @@ function deleteReview(experienceId, userId) {
   return { success: true };
 }
 
-module.exports = { getReview, upsertReview, deleteReview };
+module.exports = {
+  listUserReviews, 
+  getReview, upsertReview, deleteReview 
+};

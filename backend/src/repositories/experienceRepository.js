@@ -130,7 +130,47 @@ function verifyCategoryOwnership(categoryId, userId) {
   return stmt.get(categoryId, userId) !== undefined;
 }
 
+function createWithId(userId, id, experienceData) {
+  const now = new Date().toISOString();
+  const existing = db.prepare(
+    'SELECT * FROM experiences WHERE id = ? AND user_id = ?'
+  ).get(id, userId);
+  if (existing) {
+    return findByIdAndUserId(id, userId);
+  }
+
+  const stmt = db.prepare(`
+    INSERT INTO experiences (id, user_id, category_id, title, description, status, planned_date, is_favourite, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  stmt.run(
+    id,
+    userId,
+    experienceData.category_id || null,
+    experienceData.title.trim(),
+    experienceData.description?.trim() || null,
+    experienceData.status || 'planned',
+    experienceData.planned_date || null,
+    experienceData.is_favourite ? 1 : 0,
+    now,
+    now
+  );
+  return findByIdAndUserId(id, userId);
+}
+
+function findForSync(userId, since) {
+  const stmt = db.prepare(`
+    SELECT id, user_id, category_id, title, description, status, planned_date, is_favourite, created_at, updated_at, deleted_at
+    FROM experiences
+    WHERE user_id = ? AND updated_at > ?
+    ORDER BY updated_at ASC
+  `);
+  return stmt.all(userId, since);
+}
+
 module.exports = {
+  createWithId,
+  findForSync,
   findAllByUserId,
   findByIdAndUserId,
   create,

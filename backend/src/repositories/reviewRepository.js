@@ -26,6 +26,13 @@ function create(userId, experienceId, data) {
   return findByExperienceAndUser(experienceId, userId);
 }
 
+function findAllByUser(userId) {
+  const stmt = db.prepare(
+    `SELECT * FROM reviews WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC`
+  );
+  return stmt.all(userId);
+}
+
 function update(id, userId, data, revive = false) {
   const now = new Date().toISOString();
   const sql = revive

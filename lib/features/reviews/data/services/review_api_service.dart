@@ -32,6 +32,21 @@ class ReviewApiService {
     }
   }
 
+    /// All reviews belonging to the authenticated user (cache seeding).
+  Future<List<ReviewModel>> getMyReviews() async {
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        '$_baseUrl/reviews',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final list = response.data['data'] as List<dynamic>;
+      return list.map((e) => ReviewModel.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   Future<ReviewModel> upsertReview(String experienceId, ReviewModel review) async {
     try {
       final token = await _getToken();

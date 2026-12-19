@@ -1,10 +1,7 @@
-// lib/core/theme/app_theme.dart
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 
-/// Centralized theme configuration for Encore.
-/// Provides both light and dark ThemeData instances.
 abstract class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(

@@ -3,6 +3,10 @@ import '../../data/models/session_log_model.dart';
 import '../../data/repositories/session_repository.dart';
 import '../../data/services/session_api_service.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
+import '../../../../core/sync/sync_providers.dart';
+import '../../data/local/session_local_store.dart';
+import '../../../categories/domain/providers/category_providers.dart';
+import '../../../experiences/domain/providers/experience_providers.dart';
 
 final sessionApiServiceProvider = Provider<SessionApiService>((ref) {
   final dio = ref.watch(dioProvider);
@@ -10,8 +14,19 @@ final sessionApiServiceProvider = Provider<SessionApiService>((ref) {
   return SessionApiService(dio, () => secureStorage.getToken());
 });
 
+final sessionLocalStoreProvider = Provider<SessionLocalStore>((ref) {
+  return SessionLocalStore();
+});
+
 final sessionRepositoryProvider = Provider<SessionRepository>((ref) {
-  return SessionRepository(apiService: ref.watch(sessionApiServiceProvider));
+  final helper = ref.watch(secureStorageHelperProvider);
+  return SessionRepository(
+    apiService: ref.watch(sessionApiServiceProvider),
+    localStore: ref.watch(sessionLocalStoreProvider),
+    experienceStore: ref.watch(experienceLocalStoreProvider),
+    syncQueue: ref.watch(syncQueueRepositoryProvider),
+    getUserId: helper.getCurrentUserId,
+  );
 });
 
 class SessionState {

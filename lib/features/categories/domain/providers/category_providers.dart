@@ -3,8 +3,10 @@ import '../../data/models/category_model.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/services/category_api_service.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
+import '../../../../core/storage/secure_storage.dart';
+import '../../../../core/sync/sync_providers.dart';
+import '../../data/local/category_local_store.dart';
 
-// --- Service Providers ---
 
 final categoryApiServiceProvider = Provider<CategoryApiService>((ref) {
   final dio = ref.watch(dioProvider);
@@ -12,11 +14,25 @@ final categoryApiServiceProvider = Provider<CategoryApiService>((ref) {
   return CategoryApiService(dio, () => secureStorage.getToken());
 });
 
-final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
-  return CategoryRepository(apiService: ref.watch(categoryApiServiceProvider));
+final secureStorageHelperProvider = Provider<SecureStorageHelper>((ref) {
+  final secureStorage = ref.watch(secureStorageProvider);
+  return SecureStorageHelper(() => secureStorage.getToken());
 });
 
-// --- Category State ---
+final categoryLocalStoreProvider = Provider<CategoryLocalStore>((ref) {
+  return CategoryLocalStore();
+});
+
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  final helper = ref.watch(secureStorageHelperProvider);
+  return CategoryRepository(
+    apiService: ref.watch(categoryApiServiceProvider),
+    localStore: ref.watch(categoryLocalStoreProvider),
+    syncQueue: ref.watch(syncQueueRepositoryProvider),
+    getUserId: helper.getCurrentUserId,
+  );
+});
+
 
 enum CategoryStatus { initial, loading, loaded, error }
 
@@ -44,7 +60,6 @@ class CategoryState {
   }
 }
 
-// --- Category Notifier ---
 
 class CategoryNotifier extends Notifier<CategoryState> {
   @override
@@ -54,7 +69,6 @@ class CategoryNotifier extends Notifier<CategoryState> {
 
   CategoryRepository get _repository => ref.read(categoryRepositoryProvider);
 
-  /// Fetch all categories from backend.
   Future<void> fetchCategories() async {
     state = const CategoryState(status: CategoryStatus.loading);
     
@@ -93,7 +107,7 @@ class CategoryNotifier extends Notifier<CategoryState> {
       );
       
       await _repository.createCategory(newCategory);
-      await fetchCategories(); // Refresh list
+      await fetchCategories();
       return true;
     } on CategoryException catch (e) {
       state = state.copyWith(status: CategoryStatus.error, errorMessage: e.message);
@@ -107,7 +121,6 @@ class CategoryNotifier extends Notifier<CategoryState> {
     }
   }
 
-  /// Update an existing category and refresh the list.
   Future<bool> updateCategory({
     required String id,
     required String name,
@@ -128,7 +141,7 @@ class CategoryNotifier extends Notifier<CategoryState> {
       );
       
       await _repository.updateCategory(id, updatedCategory);
-      await fetchCategories(); // Refresh list
+      await fetchCategories();
       return true;
     } on CategoryException catch (e) {
       state = state.copyWith(status: CategoryStatus.error, errorMessage: e.message);
@@ -142,11 +155,10 @@ class CategoryNotifier extends Notifier<CategoryState> {
     }
   }
 
-  /// Delete a category and refresh the list.
   Future<bool> deleteCategory(String id) async {
     try {
       await _repository.deleteCategory(id);
-      await fetchCategories(); // Refresh list
+      await fetchCategories();
       return true;
     } on CategoryException catch (e) {
       state = state.copyWith(status: CategoryStatus.error, errorMessage: e.message);

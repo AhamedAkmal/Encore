@@ -14,6 +14,10 @@ function getReview(experienceId, userId) {
   return reviewRepository.findByExperienceAndUser(experienceId, userId);
 }
 
+function listUserReviews(userId) {
+  return reviewRepository.findAllByUser(userId);
+}
+
 function upsertReview(experienceId, userId, data) {
   _assertExperienceOwnership(experienceId, userId);
 

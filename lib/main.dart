@@ -3,9 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/authentication/domain/providers/auth_providers.dart';
 import 'routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/database/local_database.dart';
+import 'core/database/inspect_database.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  await LocalDatabase.database;
+  
+  await inspectDatabase();
+
   runApp(const ProviderScope(child: EncoreApp()));
 }
 

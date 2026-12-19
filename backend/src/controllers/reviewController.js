@@ -33,6 +33,15 @@ function upsertReview(req, res, next) {
   }
 }
 
+function listMine(req, res, next) {
+  try {
+    const reviews = reviewService.listUserReviews(req.user.userId);
+    res.status(200).json({ success: true, data: reviews });
+  } catch (error) {
+    next(error);
+  }
+}
+
 function deleteReview(req, res, next) {
   try {
     const result = reviewService.deleteReview(req.params.id, req.user.userId);

@@ -1,4 +1,3 @@
-// lib/core/sync/sync_manager.dart
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:sqflite/sqflite.dart';
@@ -36,10 +35,12 @@ class SyncManager {
         return SyncOutcome(
           pendingCount: await _queue.pendingCount(),
           failedCount: await _failedCount(),
-          conflictCount: await _conflictCount(),
+          conflictCount: 0,
           lastError: 'Backend unreachable',
         );
       }
+
+      final conflictsBefore = await _conflictCount();
 
       await _pull();
       print('=== pull done ===');
@@ -49,13 +50,15 @@ class SyncManager {
 
       final pending = await _queue.pendingCount();
       final failedCount = await _failedCount();
-      final conflicts = await _conflictCount();
+      final conflictsAfter = await _conflictCount();
+      final newConflicts = (conflictsAfter - conflictsBefore).clamp(0, conflictsAfter);
+
       await _setMetadata('last_sync_at', DateTime.now().toUtc().toIso8601String());
 
       return SyncOutcome(
         pendingCount: pending,
         failedCount: failedCount,
-        conflictCount: conflicts,
+        conflictCount: newConflicts, 
         lastError: failedCount > 0 ? 'Some operations could not be synced' : null,
       );
     } on DioException catch (e) {
@@ -64,19 +67,18 @@ class SyncManager {
       return SyncOutcome(
         pendingCount: await _queue.pendingCount(),
         failedCount: await _failedCount(),
-        conflictCount: await _conflictCount(),
+        conflictCount: 0,
         lastError: apiError.message,
       );
     } catch (e, st) {
       print('=== SYNC ERROR: $e\n$st ===');
-      // Friendly message for orphan/foreign-key data problems
       final msg = e.toString().contains('FOREIGN KEY')
           ? 'Sync skipped a record with missing references (orphan data)'
           : 'An unexpected error occurred during sync';
       return SyncOutcome(
         pendingCount: await _queue.pendingCount(),
         failedCount: await _failedCount(),
-        conflictCount: await _conflictCount(),
+        conflictCount: 0,
         lastError: msg,
       );
     } finally {
@@ -109,7 +111,6 @@ class SyncManager {
       final id = row['id'] as String;
 
       // ---------- FOREIGN KEY GUARDS ----------
-      // Skip orphan rows instead of crashing the whole pull transaction.
       if (table == 'session_logs' || table == 'reviews') {
         final expId = row['experience_id'] as String?;
         if (expId != null) {
@@ -136,7 +137,6 @@ class SyncManager {
             limit: 1,
           );
           if (parent.isEmpty) {
-            // Keep the experience, detach from the missing category
             row['category_id'] = null;
           }
         }

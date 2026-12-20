@@ -1,3 +1,4 @@
+// lib/routing/app_shell.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   bool _seeded = false;
   Timer? _debounce;
+  bool _syncScheduled = false;
 
   @override
   void initState() {
@@ -35,23 +37,34 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   Future<void> _onReady() async {
+    if (!mounted) return;
+
     if (!_seeded) {
       _seeded = true;
       if (ref.read(isOnlineProvider)) {
         try {
           await ref.read(cacheSeedServiceProvider).seed();
+          if (!mounted) return;
           _refreshLists();
-        } catch (_) {}
+        } catch (_) {
+          if (!mounted) return;
+        }
       }
     }
+
+    if (!mounted) return;
     if (ref.read(isOnlineProvider)) {
       _runSyncNow();
     }
   }
 
   void _scheduleSync() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 800), () {
+      _syncScheduled = false;
       if (!mounted) return;
       _runSyncNow();
     });
@@ -61,11 +74,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (!mounted) return;
     if (!ref.read(isOnlineProvider)) return;
     if (ref.read(syncStatusProvider).phase == SyncPhase.syncing) return;
+
     ref.read(syncStatusProvider.notifier).setSyncing();
     ref.read(syncManagerProvider).runSync().then((outcome) {
       if (!mounted) return;
       if (outcome.skipped) return;
-      ref.invalidate(pendingSyncCountProvider); 
+      ref.invalidate(pendingSyncCountProvider);
       ref.read(syncStatusProvider.notifier).setCompleted(
             pendingCount: outcome.pendingCount,
             failedCount: outcome.failedCount,
@@ -86,6 +100,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _refreshLists() {
+    if (!mounted) return;
     ref.read(categoryNotifierProvider.notifier).fetchCategories();
     ref.read(experienceNotifierProvider.notifier).fetchExperiences();
     ref.read(sessionNotifierProvider.notifier).fetchSessions();
@@ -106,6 +121,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final pendingAsync = ref.watch(pendingSyncCountProvider);
 
     ref.listen<bool>(isOnlineProvider, (prev, next) {
+      if (!mounted) return;
       if (next && !(prev ?? false)) {
         ref.read(syncStatusProvider.notifier).setOnline();
         _runSyncNow();
@@ -115,27 +131,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     });
 
     ref.listen<AsyncValue<int>>(pendingSyncCountProvider, (prev, next) {
+      if (!mounted) return;
       next.whenData((count) {
-        final currentStatus = ref.read(syncStatusProvider);
-        final hasRetryable = count > currentStatus.failedCount;
-        if (ref.read(isOnlineProvider) &&
-            hasRetryable &&
-            currentStatus.phase != SyncPhase.syncing) {
-          _scheduleSync();
+        if (!mounted) return;
+        final current = ref.read(syncStatusProvider);
+        if (current.phase == SyncPhase.syncing ||
+            current.phase == SyncPhase.failed ||
+            current.phase == SyncPhase.conflict) {
+          return;
+        }
+        if (current.pendingCount != count) {
+          ref.read(syncStatusProvider.notifier).setPending(count);
         }
       });
-    });
-
-    pendingAsync.whenData((count) {
-      final current = ref.read(syncStatusProvider);
-      if (current.phase == SyncPhase.syncing ||
-          current.phase == SyncPhase.failed ||
-          current.phase == SyncPhase.conflict) {
-        return;
-      }
-      if (current.pendingCount != count) {
-        ref.read(syncStatusProvider.notifier).setPending(count);
-      }
     });
 
     return Scaffold(

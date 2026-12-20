@@ -120,7 +120,7 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (e) {
       state = AuthState(
         status: AuthStatus.failure,
-        errorMessage: 'Registration failed. Please try again.',
+        errorMessage: e.toString(), 
       );
       return false;
     }

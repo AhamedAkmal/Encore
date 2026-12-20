@@ -1,8 +1,10 @@
+// lib/core/sync/sync_manager.dart
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 import '../database/local_database.dart';
+import '../network/api_error.dart';
 import 'sync_api_client.dart';
 import 'sync_queue_repository.dart';
 
@@ -26,11 +28,7 @@ class SyncManager {
     }
     _running = true;
     print('=== SYNC START ===');
-      final db = await LocalDatabase.database;
-      final failed = await db.query('sync_queue', where: "status='failed'");
-      final all = await db.query('sync_queue', columns: ['entity_type','operation','status']);
-      print('=== FAILED ROWS: $failed ===');
-      print('=== ALL QUEUE: $all ===');
+
     try {
       final reachable = await _api.isBackendReachable();
       print('=== reachable: $reachable ===');
@@ -50,33 +48,36 @@ class SyncManager {
       print('=== push done ===');
 
       final pending = await _queue.pendingCount();
-      final failed = await _failedCount();
+      final failedCount = await _failedCount();
       final conflicts = await _conflictCount();
       await _setMetadata('last_sync_at', DateTime.now().toUtc().toIso8601String());
+
       return SyncOutcome(
         pendingCount: pending,
-        failedCount: failed,
+        failedCount: failedCount,
         conflictCount: conflicts,
-        lastError: failed > 0 ? 'Some operations could not be synced' : null,
+        lastError: failedCount > 0 ? 'Some operations could not be synced' : null,
       );
     } on DioException catch (e) {
       print('=== DioException: ${e.message} / status ${e.response?.statusCode} ===');
-      final msg = e.response?.statusCode == 401
-          ? 'Session expired — please log in again'
-          : (e.message ?? 'Network error');
+      final apiError = mapDioError(e);
+      return SyncOutcome(
+        pendingCount: await _queue.pendingCount(),
+        failedCount: await _failedCount(),
+        conflictCount: await _conflictCount(),
+        lastError: apiError.message,
+      );
+    } catch (e, st) {
+      print('=== SYNC ERROR: $e\n$st ===');
+      // Friendly message for orphan/foreign-key data problems
+      final msg = e.toString().contains('FOREIGN KEY')
+          ? 'Sync skipped a record with missing references (orphan data)'
+          : 'An unexpected error occurred during sync';
       return SyncOutcome(
         pendingCount: await _queue.pendingCount(),
         failedCount: await _failedCount(),
         conflictCount: await _conflictCount(),
         lastError: msg,
-      );
-    } catch (e, st) {
-      print('=== SYNC ERROR: $e\n$st ===');
-      return SyncOutcome(
-        pendingCount: await _queue.pendingCount(),
-        failedCount: await _failedCount(),
-        conflictCount: await _conflictCount(),
-        lastError: e.toString(),
       );
     } finally {
       _running = false;
@@ -107,6 +108,41 @@ class SyncManager {
       final row = Map<String, dynamic>.from(raw as Map);
       final id = row['id'] as String;
 
+      // ---------- FOREIGN KEY GUARDS ----------
+      // Skip orphan rows instead of crashing the whole pull transaction.
+      if (table == 'session_logs' || table == 'reviews') {
+        final expId = row['experience_id'] as String?;
+        if (expId != null) {
+          final parent = await txn.query(
+            'experiences',
+            where: 'id = ?',
+            whereArgs: [expId],
+            limit: 1,
+          );
+          if (parent.isEmpty) {
+            print('=== SKIP orphan $table row $id (missing experience $expId) ===');
+            continue;
+          }
+        }
+      }
+
+      if (table == 'experiences') {
+        final catId = row['category_id'] as String?;
+        if (catId != null) {
+          final parent = await txn.query(
+            'categories',
+            where: 'id = ?',
+            whereArgs: [catId],
+            limit: 1,
+          );
+          if (parent.isEmpty) {
+            // Keep the experience, detach from the missing category
+            row['category_id'] = null;
+          }
+        }
+      }
+      // ---------- END GUARDS ----------
+
       final pending = await txn.query(
         'sync_queue',
         where: 'entity_id = ? AND status IN (?, ?, ?)',
@@ -123,7 +159,7 @@ class SyncManager {
               localUpdated != null &&
               serverUpdated.compareTo(localUpdated) > 0) {
             await _logConflict(txn, table, id, local.first, row);
-            await _upsertRow(txn, table, row); 
+            await _upsertRow(txn, table, row);
             await txn.update(
               'sync_queue',
               {'status': 'conflict', 'updated_at': _now()},
@@ -133,7 +169,7 @@ class SyncManager {
             continue;
           }
         }
-        continue; 
+        continue;
       }
 
       await _upsertRow(txn, table, row);
@@ -210,7 +246,7 @@ class SyncManager {
     List<Map<String, dynamic>> results;
     try {
       results = await _api.push(operations);
-            for (var i = 0; i < results.length; i++) {
+      for (var i = 0; i < results.length; i++) {
         print('=== PUSH RESULT [$entityType]: ${results[i]} ===');
       }
     } on DioException catch (e) {
@@ -235,7 +271,7 @@ class SyncManager {
             'status': 'failed',
             'attempts': (ops[i]['attempts'] as int) + 1,
             'last_error': err?['message']?.toString(),
-            'next_attempt_at': null, // manual retry only
+            'next_attempt_at': null,
             'updated_at': _now(),
           },
           where: 'id = ?',
